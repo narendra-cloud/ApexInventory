@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+:root {
+  /* Soft Pastel Green, White & Purple Palette */
+  --bg-canvas: #F1F3EB;
+  --bg-sidebar: #EDF0E7;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #E8F0DE;
+  --text-primary: #242820;
+  --text-secondary: #596054;
+  --border-subtle: #E5E9DF;
+
+  /* Primary Green & Chart Purple Accent Variables */
+  --primary-accent: #A3CC68;
+  --primary-accent-hover: #92BE56;
+  --primary-accent-active: #80BD55;
+  --primary-accent-light: #E8F0DE;
+  --primary-accent-border: #A3CC68;
+  --chart-purple: #8B94C8;
+  --success-green: #80BD55;
+  --warning-orange: #F2B85B;
+  --danger-red: #E97979;
+
+  /* Subtle Clean Shadows */
+  --shadow-card-subtle: 0 1px 3px 0 rgba(36, 40, 32, 0.04), 0 4px 14px 0 rgba(36, 40, 32, 0.03);
+  --shadow-card-hover: 0 8px 22px -4px rgba(36, 40, 32, 0.08), 0 2px 6px -1px rgba(36, 40, 32, 0.04);
+  --shadow-royal-blue-glow: 0 6px 20px -2px rgba(163, 204, 104, 0.25), 0 2px 8px 0 rgba(128, 189, 85, 0.15);
+  --shadow-dark-blue-widget: 0 6px 20px -2px rgba(139, 148, 200, 0.2), 0 2px 8px 0 rgba(36, 40, 32, 0.05);
+}
+
+@layer base {
+  html, body, #root {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #58629B;
+    outline-offset: 2px;
+  }
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Soft Green Glow utilities */
+.glow-royal-blue {
+  box-shadow: var(--shadow-royal-blue-glow);
+}
+
+/* Data Card Shadow Utility */
+.card-soft-shadow {
+  box-shadow: var(--shadow-card-subtle);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-card);
+}
+
+.card-soft-shadow:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Clean Light Green & Soft Purple Widget Panels */
+.widget-panel-dark-blue {
+  background: #FFFFFF;
+  box-shadow: var(--shadow-card-subtle);
+  border: 1px solid #E5E9DF;
+  color: #242820;
+}
+
+.widget-panel-vibrant-blue {
+  background: #E8F0DE;
+  box-shadow: var(--shadow-card-subtle);
+  border: 1px solid #A3CC68;
+  color: #242820;
+}
+
+/* Custom modern scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C7D0BC;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A3CC68;
+}
+
+/* Print Styles for Tax Invoice */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .printable-invoice, .printable-invoice * {
+    visibility: visible;
+  }
+  .printable-invoice {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+    background: white !important;
+    color: black !important;
+  }
+}

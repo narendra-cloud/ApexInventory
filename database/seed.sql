@@ -1,0 +1,15 @@
+-- =====================================================================
+-- SMART INVENTORY & SALES MANAGEMENT SYSTEM (Supabase PostgreSQL)
+-- Clean Initial Setup Reference (No fake users or hardcoded passwords)
+-- =====================================================================
+-- Authentication is managed exclusively via Supabase Auth (Google OAuth and
+-- Email/Password sign-in & sign-up). All authenticated users share access to
+-- the common inventory and POS dashboard.
+--
+-- Run `database/migrations/001_security_integrity_and_atomic_sales.sql` in the
+-- Supabase SQL Editor (or `003_remove_role_management.sql` if upgrading an older
+-- database) to enable tables, constraints, and authenticated-only RLS.
+--
+-- All business tables (`categories`, `suppliers`, `customers`, `products`,
+-- `sales`, `sale_items`, `stock_movements`) start empty with 0 sample rows.
+

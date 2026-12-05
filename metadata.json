@@ -1,0 +1,6 @@
+{
+  "name": "Smart Inventory & Sales Management System",
+  "description": "Production-grade Smart Inventory and Sales Management System with real-time stock tracking, POS sales workflow, invoice generation, sales analytics, and AI demand forecasting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: smart_inventory_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in environment}
+      MYSQL_DATABASE: ${DB_NAME:-smart_inventory_db}
+      MYSQL_USER: ${DB_USER:?Set DB_USER in environment}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in environment}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+    networks:
+      - inventory_network
+
+  flask-backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smart_inventory_backend
+    restart: always
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=${DATABASE_URL:?Set DATABASE_URL in environment}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in environment}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in environment}
+      - PORT=5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mysql-db
+    networks:
+      - inventory_network
+
+  react-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart_inventory_frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - flask-backend
+    networks:
+      - inventory_network
+
+volumes:
+  mysql_data:
+
+networks:
+  inventory_network:
+    driver: bridge
