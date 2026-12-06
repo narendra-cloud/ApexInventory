@@ -17,6 +17,7 @@ import {
   PaymentMethod,
 } from '../types';
 import { firebaseService } from '../services/firebaseService';
+import { storageService } from '../services/storage';
 import { useAuth } from './AuthContext';
 import { sanitizeImageUrl, validateAuthoritativeSale } from '../utils/saleValidation';
 
@@ -155,6 +156,16 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({
     setSyncStatus('syncing');
     try {
       const data = await firebaseService.fetchAll();
+      storageService.hydrateFromSupabase({
+        categories: data.categories,
+        suppliers: data.suppliers,
+        customers: data.customers,
+        products: data.products,
+        sales: data.sales,
+        stockMovements: data.stockMovements,
+        settings: data.settings,
+      });
+
       setProducts(data.products);
       setCategories(data.categories);
       setSuppliers(data.suppliers);
