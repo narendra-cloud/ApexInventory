@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "Category": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "Supplier": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 150 },
+        "contact_person": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "address": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "name"]
+    },
+    "Customer": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 150 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "address": { "type": "string", "maxLength": 300 },
+        "total_purchases": { "type": "integer" },
+        "total_spent": { "type": "number" },
+        "avg_order_value": { "type": "number" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "Product": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 200 },
+        "sku": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 100 },
+        "cost_price": { "type": "number" },
+        "selling_price": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "reorder_level": { "type": "integer" },
+        "status": { "type": "string" },
+        "supplier": { "type": "string" },
+        "image_url": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["id", "name", "sku", "category", "selling_price", "quantity"]
+    },
+    "Sale": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "invoice_number": { "type": "string" },
+        "customer_id": { "type": "string" },
+        "customer_name": { "type": "string" },
+        "customer_phone": { "type": "string" },
+        "customer_email": { "type": "string" },
+        "auth_user_id": { "type": "string" },
+        "user_name": { "type": "string" },
+        "sale_date": { "type": "string" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "tax_percentage_applied": { "type": "number" },
+        "total_amount": { "type": "number" },
+        "payment_method": { "type": "string" },
+        "status": { "type": "string" },
+        "items": { "type": "array" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "invoice_number", "total_amount", "items"]
+    },
+    "StockMovement": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "product_id": { "type": "string" },
+        "product_name": { "type": "string" },
+        "movement_type": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "reference_id": { "type": "string" },
+        "notes": { "type": "string" },
+        "auth_user_id": { "type": "string" },
+        "created_at": { "type": "string" }
+      },
+      "required": ["id", "product_id", "movement_type", "quantity"]
+    },
+    "BusinessSettings": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "business_name": { "type": "string", "maxLength": 150 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "currency": { "type": "string" },
+        "tax_percentage": { "type": "number" },
+        "invoice_footer": { "type": "string" },
+        "low_stock_threshold": { "type": "integer" },
+        "timezone": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "categories": { "schema": "Category" },
+    "suppliers": { "schema": "Supplier" },
+    "customers": { "schema": "Customer" },
+    "products": { "schema": "Product" },
+    "sales": { "schema": "Sale" },
+    "stock_movements": { "schema": "StockMovement" },
+    "business_settings": { "schema": "BusinessSettings" }
+  }
+}

@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Test connection document
+    match /test/connection {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Suppliers
+    match /suppliers/{supplierId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Customers
+    match /customers/{customerId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Products
+    match /products/{productId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Sales
+    match /sales/{saleId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Stock Movements
+    match /stock_movements/{movementId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Business Settings
+    match /business_settings/{settingId} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}

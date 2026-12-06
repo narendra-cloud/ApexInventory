@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { auth, fbSignOut } from '../services/firebase';
 import { showToast } from '../components/common/Toast';
 import { Modal } from '../components/common/Modal';
 import {
@@ -510,10 +511,27 @@ export const Login: React.FC<LoginPageProps> = ({ onSuccess }) => {
               {displayedError && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-xl bg-[#E97979]/15 border border-[#E97979]/50 p-3 text-xs text-[#9B3333] flex items-start gap-2"
+                  className="mt-4 rounded-xl bg-[#E97979]/15 border border-[#E97979]/50 p-3 text-xs text-[#9B3333] flex flex-col gap-1.5"
                 >
-                  <span className="font-bold" aria-hidden="true">!</span>
-                  <span>{displayedError}</span>
+                  <div className="flex items-start gap-2">
+                    <span className="font-bold" aria-hidden="true">!</span>
+                    <span>{displayedError}</span>
+                  </div>
+                  {(displayedError.toLowerCase().includes('token') || displayedError.toLowerCase().includes('session') || displayedError.toLowerCase().includes('expired')) && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        localStorage.clear();
+                        try {
+                          await fbSignOut(auth);
+                        } catch {}
+                        window.location.reload();
+                      }}
+                      className="self-start mt-1 font-bold underline hover:text-[#7A1D1D] transition-colors"
+                    >
+                      Click here to Clear Session & Refresh
+                    </button>
+                  )}
                 </div>
               )}
 

@@ -604,9 +604,8 @@ describe('Google OAuth callback handling & common dashboard verification', () =>
       'utf8'
     );
 
-    assert.match(authSrc, /signInWithOAuth\(/);
-    assert.match(authSrc, /provider:\s*['"]google['"]/);
-    assert.match(authSrc, /window\.location\.origin/);
+    assert.match(authSrc, /signInWithPopup\(/);
+    assert.match(authSrc, /googleProvider/);
     assert.equal(loginSrc.includes('Continue with Google'), true);
     assert.equal(loginSrc.includes('>OR<'), true);
     assert.equal(loginSrc.includes('Select Role'), false);
@@ -741,7 +740,7 @@ describe('Account registration (Sign Up) validation & security', () => {
     }
   });
 
-  it('confirms AuthContext uses supabase.auth.signUp and preserves Google OAuth in both modes without roles', () => {
+  it('confirms AuthContext uses Firebase authentication and preserves Google OAuth without roles', () => {
     const authSrc = fs.readFileSync(
       path.resolve(process.cwd(), 'src/context/AuthContext.tsx'),
       'utf8'
@@ -751,7 +750,7 @@ describe('Account registration (Sign Up) validation & security', () => {
       'utf8'
     );
 
-    assert.match(authSrc, /supabase\.auth\.signUp\(/);
+    assert.match(authSrc, /createUserWithEmailAndPassword\(/);
     assert.equal(loginSrc.includes('Create Account'), true);
     assert.equal(loginSrc.includes('Confirm Password'), true);
     assert.equal(loginSrc.includes('Continue with Google'), true);

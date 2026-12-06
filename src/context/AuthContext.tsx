@@ -3,18 +3,21 @@ import React, {
   useContext,
   useState,
   useEffect,
-  useCallback,
-  useRef,
 } from 'react';
-import type { Session } from '@supabase/supabase-js';
 import type { User } from '../types';
-import { supabase } from '../services/supabase';
-import { buildApiUrl } from '../utils/apiConfig';
-import { consumeOAuthCallbackErrorFromWindow } from '../utils/oauthCallback';
 import {
-  performSupabaseRegistration,
-  type RegistrationInput,
-} from '../utils/authValidation';
+  auth,
+  googleProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  fbSignOut,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  updatePassword as fbUpdatePassword,
+  FirebaseUser,
+} from '../services/firebase';
+import type { RegistrationInput } from '../utils/authValidation';
 
 export interface RegisterResult {
   success: boolean;
@@ -47,24 +50,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Clean up any legacy browser-stored identity or role keys
+// Clean up legacy storage
 try {
   localStorage.removeItem('smart_inventory_auth_user');
   localStorage.removeItem('apex_login_selected_role');
   localStorage.removeItem('apex_login_role_pending');
 } catch {
-  // ignore storage errors
-}
-
-interface VerifyMeResponse {
-  authenticated?: boolean;
-  user?: {
-    id: string;
-    email: string;
-    name: string;
-  };
-  error?: string;
-  code?: string;
+  // ignore
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -75,147 +67,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const verificationSeqRef = useRef(0);
 
-  const verifySessionWithServer = useCallback(
-    async (
-      session: Session | null
-    ): Promise<{ verifiedUser: User | null; errorMessage?: string }> => {
-      if (!session?.access_token) {
-        return { verifiedUser: null };
-      }
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-      try {
-        const res = await fetch(buildApiUrl('/api/auth/me'), {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          signal: controller.signal,
-        });
-
-        const body = (await res.json().catch(() => ({}))) as VerifyMeResponse;
-
-        if (!res.ok || !body.authenticated || !body.user) {
-          return {
-            verifiedUser: null,
-            errorMessage:
-              body.error ||
-              'Your session could not be verified. Please sign in again.',
-          };
-        }
-
-        const verifiedUser: User = {
-          id: body.user.id,
-          name: body.user.name,
-          email: body.user.email,
-          created_at: session.user?.created_at || new Date().toISOString(),
-        };
-
-        return { verifiedUser };
-      } catch {
-        // Fail closed when verification endpoint is unreachable
-        return {
-          verifiedUser: null,
-          errorMessage:
-            'Authentication verification server is unreachable. Access remains locked until verified.',
-        };
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    },
-    []
-  );
-
-  const applySession = useCallback(
-    async (session: Session | null, event?: string) => {
-      const seq = ++verificationSeqRef.current;
-
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordRecovery(true);
-      }
-
-      if (!session?.access_token) {
-        if (seq === verificationSeqRef.current) {
-          setUser(null);
-          setAccessToken(null);
-          setIsAuthLoading(false);
-        }
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser: FirebaseUser | null) => {
+      if (!fbUser) {
+        setUser(null);
+        setAccessToken(null);
+        setIsAuthLoading(false);
         return;
       }
 
-      const { verifiedUser, errorMessage } =
-        await verifySessionWithServer(session);
-
-      if (seq !== verificationSeqRef.current) return;
-
-      if (!verifiedUser) {
-        setUser(null);
-        setAccessToken(null);
-        if (errorMessage) {
-          setAuthError(errorMessage);
-        }
-        try {
-          await supabase.auth.signOut({ scope: 'local' });
-        } catch {
-          // ignore
-        }
-      } else {
-        setUser(verifiedUser);
-        setAccessToken(session.access_token);
+      try {
+        const token = await fbUser.getIdToken();
+        setAccessToken(token);
+        setUser({
+          id: fbUser.uid,
+          name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
+          email: fbUser.email || '',
+          created_at: fbUser.metadata.creationTime || new Date().toISOString(),
+        });
         setAuthError(null);
-      }
-
-      setIsAuthLoading(false);
-    },
-    [verifySessionWithServer]
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    const oauthCallbackError = consumeOAuthCallbackErrorFromWindow();
-
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!mounted) return;
-        if (error) {
-          setUser(null);
-          setAccessToken(null);
-          setAuthError(oauthCallbackError || error.message);
-          setIsAuthLoading(false);
-          return;
-        }
-        if (!data.session && oauthCallbackError) {
-          setAuthError(oauthCallbackError);
-        }
-        void applySession(data.session);
-      })
-      .catch(() => {
-        if (!mounted) return;
+      } catch {
         setUser(null);
         setAccessToken(null);
-        if (oauthCallbackError) {
-          setAuthError(oauthCallbackError);
-        }
+        setAuthError('Could not verify authentication session.');
+      } finally {
         setIsAuthLoading(false);
-      });
-
-    const { data: subscription } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (!mounted) return;
-        void applySession(session, event);
       }
-    );
+    });
 
-    return () => {
-      mounted = false;
-      subscription.subscription.unsubscribe();
-    };
-  }, [applySession]);
+    return () => unsubscribe();
+  }, []);
 
   const login = async (email: string, password: string) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -227,145 +109,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     setAuthError(null);
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
-
-    if (error || !data.session) {
-      setUser(null);
-      setAccessToken(null);
-      const rawMessage = error?.message || '';
-      const safeMessage = rawMessage.toLowerCase().includes('invalid login credentials')
+    try {
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      const token = await cred.user.getIdToken();
+      setAccessToken(token);
+      setUser({
+        id: cred.user.uid,
+        name: cred.user.displayName || cred.user.email?.split('@')[0] || 'User',
+        email: cred.user.email || '',
+        created_at: cred.user.metadata.creationTime || new Date().toISOString(),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Invalid email or password.';
+      const safeMessage = msg.toLowerCase().includes('invalid-credential') || msg.toLowerCase().includes('user-not-found') || msg.toLowerCase().includes('wrong-password')
         ? 'Invalid email or password. Please verify your credentials and try again.'
-        : rawMessage || 'Invalid email or password. Please verify your credentials and try again.';
-      return {
-        success: false,
-        message: safeMessage,
-      };
+        : msg;
+      setAuthError(safeMessage);
+      return { success: false, message: safeMessage };
     }
-
-    const { verifiedUser, errorMessage } = await verifySessionWithServer(
-      data.session
-    );
-
-    if (!verifiedUser) {
-      setUser(null);
-      setAccessToken(null);
-      try {
-        await supabase.auth.signOut({ scope: 'local' });
-      } catch {
-        // ignore
-      }
-      const msg =
-        errorMessage ||
-        'Session could not be verified with the server. Sign-in was rejected.';
-      setAuthError(msg);
-      return { success: false, message: msg };
-    }
-
-    setUser(verifiedUser);
-    setAccessToken(data.session.access_token);
-    setIsPasswordRecovery(false);
-    setAuthError(null);
-    return { success: true };
   };
 
   const register = async (input: RegistrationInput): Promise<RegisterResult> => {
     setAuthError(null);
-    const emailRedirectTo =
-      typeof window !== 'undefined' ? window.location.origin : undefined;
+    const cleanEmail = input.email.trim().toLowerCase();
+    if (!cleanEmail || !input.password || !input.fullName) {
+      return { success: false, message: 'All registration fields are required.' };
+    }
 
     try {
-      const outcome = await performSupabaseRegistration<Session>({
-        input,
-        emailRedirectTo,
-        signUp: args => supabase.auth.signUp(args),
+      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, input.password);
+      const token = await cred.user.getIdToken();
+      setAccessToken(token);
+      setUser({
+        id: cred.user.uid,
+        name: input.fullName.trim(),
+        email: cred.user.email || cleanEmail,
+        created_at: cred.user.metadata.creationTime || new Date().toISOString(),
       });
-
-      if (outcome.kind === 'error') {
-        return { success: false, message: outcome.message };
-      }
-
-      if (outcome.kind === 'confirmation_required') {
-        return {
-          success: true,
-          requiresEmailConfirmation: true,
-          message: outcome.message,
-        };
-      }
-
-      const { verifiedUser, errorMessage } = await verifySessionWithServer(
-        outcome.session
-      );
-
-      if (!verifiedUser) {
-        setUser(null);
-        setAccessToken(null);
-        try {
-          await supabase.auth.signOut({ scope: 'local' });
-        } catch {
-          // ignore
-        }
-        const msg =
-          errorMessage ||
-          'Session could not be verified with the server. Registration session was rejected.';
-        setAuthError(msg);
-        return { success: false, message: msg };
-      }
-
-      setUser(verifiedUser);
-      setAccessToken(outcome.session.access_token);
-      setIsPasswordRecovery(false);
-      setAuthError(null);
-      return {
-        success: true,
-        requiresEmailConfirmation: false,
-      };
+      return { success: true, requiresEmailConfirmation: false };
     } catch (err: unknown) {
-      return {
-        success: false,
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Unable to create your account right now. Please try again.',
-      };
+      const msg = err instanceof Error ? err.message : 'Unable to create your account.';
+      setAuthError(msg);
+      return { success: false, message: msg };
     }
   };
 
   const loginWithGoogle = async () => {
     setAuthError(null);
-    const redirectTo =
-      typeof window !== 'undefined' ? window.location.origin : undefined;
-
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo,
-        },
+      const cred = await signInWithPopup(auth, googleProvider);
+      const token = await cred.user.getIdToken();
+      setAccessToken(token);
+      setUser({
+        id: cred.user.uid,
+        name: cred.user.displayName || cred.user.email?.split('@')[0] || 'User',
+        email: cred.user.email || '',
+        created_at: cred.user.metadata.creationTime || new Date().toISOString(),
       });
-
-      if (error) {
-        const msg =
-          error.message || 'Unable to start Google sign-in. Please try again.';
-        setAuthError(msg);
-        return { success: false, message: msg };
-      }
-
-      if (!data?.url) {
-        const msg = 'Google sign-in redirect URL could not be generated.';
-        setAuthError(msg);
-        return { success: false, message: msg };
-      }
-
       return { success: true };
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Unable to connect to Google sign-in. Please try again.';
+      const msg = err instanceof Error ? err.message : 'Google sign-in was canceled or failed.';
       setAuthError(msg);
       return { success: false, message: msg };
     }
@@ -373,62 +177,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const requestPasswordReset = async (email: string) => {
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return {
-        success: false,
-        message: 'Enter a valid email address to receive a password reset link.',
-      };
+    if (!cleanEmail) {
+      return { success: false, message: 'Enter a valid email address.' };
     }
 
-    const redirectTo =
-      typeof window !== 'undefined' ? window.location.origin : undefined;
-
-    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo,
-    });
-
-    if (error) {
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      return {
+        success: true,
+        message: 'Password reset email sent if account exists.',
+      };
+    } catch (err: unknown) {
       return {
         success: false,
-        message: error.message || 'Unable to send password reset email.',
+        message: err instanceof Error ? err.message : 'Unable to send password reset email.',
       };
     }
-
-    return {
-      success: true,
-      message:
-        'If an account exists for that email address, a password reset link has been sent.',
-    };
   };
 
   const completePasswordReset = async (newPassword: string) => {
-    if (!newPassword || newPassword.length < 8) {
-      return {
-        success: false,
-        message: 'New password must be at least 8 characters long.',
-      };
+    if (!auth.currentUser || newPassword.length < 8) {
+      return { success: false, message: 'Password must be at least 8 characters.' };
     }
 
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) {
+    try {
+      await fbUpdatePassword(auth.currentUser, newPassword);
+      setIsPasswordRecovery(false);
+      return { success: true, message: 'Password updated successfully.' };
+    } catch (err: unknown) {
       return {
         success: false,
-        message: error.message || 'Could not update password.',
+        message: err instanceof Error ? err.message : 'Could not update password.',
       };
     }
-
-    setIsPasswordRecovery(false);
-    return {
-      success: true,
-      message: 'Your password has been updated successfully.',
-    };
   };
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      await fbSignOut(auth);
     } catch {
-      // ignore network error on local sign-out
+      // ignore
     } finally {
       setUser(null);
       setAccessToken(null);
