@@ -23,6 +23,7 @@ import { showToast } from '../components/common/Toast';
 import { formatCurrency, formatDate, exportToCSV } from '../utils/formatters';
 import { getZonedCalendarParts, validateProductFormInput } from '../utils/analytics';
 import { sanitizeImageUrl } from '../utils/saleValidation';
+import { uploadFileToFirebaseStorage } from '../services/firebase';
 
 interface ProductsPageProps {
   onNavigate?: (page: string) => void;
@@ -63,6 +64,7 @@ export const Products: React.FC<ProductsPageProps> = ({
   const [quickRestockProduct, setQuickRestockProduct] = useState<Product | null>(null);
   const [restockAmount, setRestockAmount] = useState<number>(10);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Form State for Add / Edit
   const [formData, setFormData] = useState({
@@ -798,15 +800,43 @@ export const Products: React.FC<ProductsPageProps> = ({
 
           <div>
             <label className="font-semibold text-[#242820] block mb-1">
-              Image URL (optional HTTPS/HTTP)
+              Image URL or Upload File
             </label>
             <input
               type="url"
               value={formData.image_url}
               onChange={e => setFormData({ ...formData, image_url: e.target.value })}
-              placeholder="https://cdn.example.com/product.jpg"
+              placeholder="https://cdn.example.com/product.jpg or upload file below"
               className="w-full rounded-xl border border-[#E5E9DF] bg-white p-2.5 text-[#242820] placeholder-[#596054]/70 focus:border-[#A3CC68] focus:outline-none"
             />
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                id="product-file-input"
+                className="hidden"
+                onChange={async e => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setIsUploading(true);
+                  try {
+                    const downloadUrl = await uploadFileToFirebaseStorage(file, 'products');
+                    setFormData(prev => ({ ...prev, image_url: downloadUrl }));
+                    showToast('Image uploaded successfully to Firebase Storage!', 'success');
+                  } catch (err) {
+                    showToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
+                  } finally {
+                    setIsUploading(false);
+                  }
+                }}
+              />
+              <label
+                htmlFor="product-file-input"
+                className="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#E8F0DE] border border-[#80BD55]/50 text-xs font-semibold text-[#242820] hover:bg-[#D4E8C2] transition-colors"
+              >
+                {isUploading ? 'Uploading to Firebase Storage...' : 'Upload Image to Firebase Storage'}
+              </label>
+            </div>
             {formErrors.image_url && (
               <p className="text-[11px] text-[#9E3535] mt-1">{formErrors.image_url}</p>
             )}
