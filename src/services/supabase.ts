@@ -10,19 +10,19 @@ import {
 } from '../types';
 import { validateSupabaseClientConfig } from '../utils/apiConfig';
 
-export const SUPABASE_PROJECT_ID = 'kfrouccjwbyvyxlromgz';
-const rawUrl = import.meta.env.VITE_SUPABASE_URL || 'https://kfrouccjwbyvyxlromgz.supabase.co';
+export const SUPABASE_PROJECT_ID = 'wvlcqkdeagsqzxjnbrmu';
+const rawUrl = import.meta.env.VITE_SUPABASE_URL || 'https://wvlcqkdeagsqzxjnbrmu.supabase.co';
 const rawKey =
   import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  'sb_publishable_aI6WuA8T8hc7eLMAIUhDag_hikOcnXM';
+  'sb_publishable_QhxwazlG2lk--mlFVdsGmA_PeZKv7C6';
 
 const validatedConfig = validateSupabaseClientConfig(rawUrl, rawKey);
 export const SUPABASE_URL = validatedConfig.valid && validatedConfig.url
   ? validatedConfig.url
-  : 'https://kfrouccjwbyvyxlromgz.supabase.co';
+  : 'https://wvlcqkdeagsqzxjnbrmu.supabase.co';
 export const SUPABASE_ANON_KEY = validatedConfig.valid && validatedConfig.anonKey
   ? validatedConfig.anonKey
-  : 'sb_publishable_aI6WuA8T8hc7eLMAIUhDag_hikOcnXM';
+  : 'sb_publishable_QhxwazlG2lk--mlFVdsGmA_PeZKv7C6';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -56,7 +56,7 @@ export interface SupabaseFetchResult<T> {
  */
 export const SUPABASE_MASTER_SCHEMA_SQL = `-- ========================================================
 -- Hardened Supabase Schema for Smart Inventory & Sales Management
--- Project ID: kfrouccjwbyvyxlromgz
+-- Project ID: wvlcqkdeagsqzxjnbrmu
 -- ========================================================
 
 -- 1. Categories Table
