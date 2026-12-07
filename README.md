@@ -71,7 +71,7 @@ smart-inventory-system/
 │   │   ├── models/       # SQLAlchemy models (User, Product, Category, Customer, Sale, etc.)
 │   │   └── __init__.py   # Flask Application Factory & JWT setup
 │   ├── config.py         # Database & ML environment configurations
-│   ├── run.py            # Flask entrypoint
+│   ├── run.py            # Flask entrypoint 
 │   └── requirements.txt  # Python packages
 ├── ml/
 │   ├── preprocessing.py  # Time-series aggregation & feature engineering
